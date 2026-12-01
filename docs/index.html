@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>po1fw · 咕咕云 po1 防火墙白名单全平台一键配置</title>
+  <meta name="description" content="咕咕云腾讯大带宽（po1）防火墙自动加白全平台工具：OpenWrt、Linux/macOS、Windows、Android、iOS/macOS 六大代理客户端一键配置与安装。" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a2f;
+      --surface-2: #18233f;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(900px 500px at 10% -10%, rgba(56, 189, 248, 0.14), transparent 60%),
+        radial-gradient(700px 450px at 95% 0%, rgba(16, 185, 129, 0.12), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 36px 20px 72px; }
+    header { text-align: center; margin-bottom: 32px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #7dd3fc; font-size: 13px; font-weight: 500;
+    }
+    h1 { font-size: clamp(28px, 4vw, 38px); margin: 14px 0 8px; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); max-width: 680px; margin: 0 auto; font-size: 15px; }
+    .top-links { margin-top: 14px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 14px; }
+    .top-links a { color: var(--accent); text-decoration: none; }
+    .top-links a:hover { text-decoration: underline; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+    .input-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    input[type="text"] {
+      flex: 1; min-width: 240px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 14px;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 10px; font-size: 13px; padding: 4px 10px; border-radius: 8px;
+      background: rgba(148, 163, 184, 0.1); color: var(--muted);
+    }
+    .status-pill.ok { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; }
+    .status-pill.err { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+
+    .notice {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      margin-top: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .client-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cc-head { display: flex; justify-content: space-between; align-items: baseline; }
+    .cc-name { font-weight: 600; font-size: 16px; }
+    .cc-meta { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .cc-desc { font-size: 13px; color: var(--muted); margin: 0; }
+    .cc-actions { display: flex; gap: 8px; }
+
+    button, .btn-install {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    button:active, .btn-install:active { transform: scale(0.98); }
+    .btn-install {
+      flex: 1;
+      background: linear-gradient(135deg, #0284c7, #059669);
+      color: #fff;
+    }
+    .btn-install:hover { opacity: 0.92; }
+    .btn-copy, .btn-copy-url {
+      background: rgba(148, 163, 184, 0.14);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-copy:hover, .btn-copy-url:hover { background: rgba(148, 163, 184, 0.24); }
+    .btn-clear {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab-btn {
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .code-box {
+      position: relative;
+      background: #070b16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 86px 14px 14px;
+      font-family: var(--mono);
+      font-size: 13px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: #cbd5e1;
+      margin: 8px 0;
+    }
+    .code-box .btn-copy {
+      position: absolute; top: 8px; right: 8px;
+      padding: 5px 10px; font-size: 12px;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 32px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="badge">咕咕云 po1 · GET /32 自动加白</span>
+      <h1>po1fw 全平台自动加白配置台</h1>
+      <p class="subtitle">
+        粘贴你的咕咕云加白链接或 <code>ctecsfw_</code> Token，即时生成 OpenWrt、Linux/macOS、Windows、Android 与 iOS/macOS 六大代理客户端配置。全部计算均在浏览器本地完成，绝不上传凭证。
+      </p>
+      <div class="top-links">
+        <a href="https://github.com/florianjsun/po1fw" target="_blank" rel="noopener">GitHub 仓库</a>
+        <a href="https://github.com/florianjsun/po1fw/blob/main/README.md" target="_blank" rel="noopener">完整文档</a>
+        <a href="https://github.com/florianjsun/po1fw/blob/main/android/README.md" target="_blank" rel="noopener">Android 教程</a>
+        <a href="https://github.com/florianjsun/po1fw/blob/main/ios/README.md" target="_blank" rel="noopener">iOS 教程</a>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>1. 填入你的 Token（支持直接粘贴完整加白链接）</h2>
+      <div class="input-row">
+        <input
+          id="tokenInput"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="粘贴完整加白链接或 ctecsfw_xxx（多台机器用英文逗号分隔）"
+        />
+        <button type="button" class="btn-clear" id="clearBtn">清空</button>
+      </div>
+      <div id="tokenStatus" class="status-pill">当前展示示例占位符（填入真实 Token 后下方命令自动替换）</div>
+      <div class="notice">
+        ⚠️ <strong>咕咕云接口要点：</strong>仅支持 <code>GET</code> 请求（<code>POST</code> 会返回 404）；加白粒度为 <code>/32</code> 单 IP；代理环境下务必确保 <code>www.guguyun.com</code> 走 <code>DIRECT</code> 直连。
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. 路由器 / 桌面系统 / 自动化一键命令</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="openwrt">OpenWrt 软路由 ⭐</button>
+        <button type="button" class="tab-btn" data-tab="linux">Linux / macOS</button>
+        <button type="button" class="tab-btn" data-tab="windows">Windows</button>
+        <button type="button" class="tab-btn" data-tab="mobile">Android / 快捷指令 URL</button>
+      </div>
+
+      <div class="tab-pane active" id="tab-openwrt">
+        <p class="hint">WAN 重拨 5 秒内自动加白 + 每 10 分钟 cron 兜底（全家 Wi-Fi 共享，首选推荐）：</p>
+        <div class="code-box"><code id="cmd-openwrt"></code><button type="button" class="btn-copy" data-target="cmd-openwrt">复制</button></div>
+        <p class="hint">⚠️ 如软路由开启了 OpenClash / PassWall / Nikki 等透明代理，请将 <code>www.guguyun.com</code> 加入直连规则。</p>
+      </div>
+
+      <div class="tab-pane" id="tab-linux">
+        <p class="hint">Linux root 注册 systemd timer，macOS / 非 root / Termux 自动写入每 10 分钟 crontab：</p>
+        <div class="code-box"><code id="cmd-linux"></code><button type="button" class="btn-copy" data-target="cmd-linux">复制</button></div>
+      </div>
+
+      <div class="tab-pane" id="tab-windows">
+        <p class="hint">以<strong>管理员身份</strong>打开 PowerShell 运行（注册每 10 分钟 + 网络连接事件静默计划任务）：</p>
+        <div class="code-box"><code id="cmd-windows"></code><button type="button" class="btn-copy" data-target="cmd-windows">复制</button></div>
+      </div>
+
+      <div class="tab-pane" id="tab-mobile">
+        <p class="hint">用于 Android MacroDroid / HTTP Shortcuts / iOS 快捷指令（方法务必选择 <strong>GET</strong>）：</p>
+        <div class="code-box"><code id="cmd-urls"></code><button type="button" class="btn-copy" data-target="cmd-urls">复制</button></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. iOS / macOS 代理客户端一键安装</h2>
+      <p class="hint" style="margin-bottom:14px;">所有模块均已内置 <code>www.guguyun.com</code> 直连规则、切网即时触发与每 10 分钟 cron 兜底。安装后在模块参数 <code>tokens</code> 中填入上方解析出的 Token。</p>
+      <div class="grid">
+        <div class="client-card">
+          <div>
+            <div class="cc-head"><span class="cc-name">Surge</span><span class="cc-meta">iOS / macOS · sgmodule</span></div>
+            <p class="cc-desc">支持模块参数 <code>tokens</code>，自带状态面板与手动刷新。</p>
+          </div>
+          <div class="cc-actions">
+            <a class="btn-install" data-scheme="surge:///install-module?url={U}" data-file="surge/po1-firewall-whitelist.sgmodule">一键安装</a>
+            <button type="button" class="btn-copy-url" data-file="surge/po1-firewall-whitelist.sgmodule">复制链接</button>
+          </div>
+        </div>
+
+        <div class="client-card">
+          <div>
+            <div class="cc-head"><span class="cc-name">Loon</span><span class="cc-meta">iOS / macOS · plugin</span></div>
+            <p class="cc-desc">支持插件参数 <code>API tokens</code>，含切网事件与定时任务。</p>
+          </div>
+          <div class="cc-actions">
+            <a class="btn-install" data-scheme="loon://import?plugin={U}" data-file="loon/po1-firewall-whitelist.plugin">一键安装</a>
+            <button type="button" class="btn-copy-url" data-file="loon/po1-firewall-whitelist.plugin">复制链接</button>
+          </div>
+        </div>
+
+        <div class="client-card">
+          <div>
+            <div class="cc-head"><span class="cc-name">Stash</span><span class="cc-meta">iOS / macOS · stoverride</span></div>
+            <p class="cc-desc">安装后编辑覆写中两处 <code>argument: tokens=</code>，附磁贴面板。</p>
+          </div>
+          <div class="cc-actions">
+            <a class="btn-install" data-scheme="stash://install-override?url={U}" data-file="stash/po1-firewall-whitelist.stoverride">一键安装</a>
+            <button type="button" class="btn-copy-url" data-file="stash/po1-firewall-whitelist.stoverride">复制链接</button>
+          </div>
+        </div>
+
+        <div class="client-card">
+          <div>
+            <div class="cc-head"><span class="cc-name">Shadowrocket</span><span class="cc-meta">iOS · srmodule</span></div>
+            <p class="cc-desc">安装后长按模块 → 编辑纯文本，替换占位 Token（多机用 <code>|</code> 分隔）。</p>
+          </div>
+          <div class="cc-actions">
+            <a class="btn-install" data-scheme="shadowrocket://install?module={U}" data-file="shadowrocket/po1-firewall-whitelist.srmodule">一键安装</a>
+            <button type="button" class="btn-copy-url" data-file="shadowrocket/po1-firewall-whitelist.srmodule">复制链接</button>
+          </div>
+        </div>
+
+        <div class="client-card">
+          <div>
+            <div class="cc-head"><span class="cc-name">Egern</span><span class="cc-meta">iOS · yaml module</span></div>
+            <p class="cc-desc">原生异步脚本，安装后在模块参数 <code>tokens</code> 填入 Token。</p>
+          </div>
+          <div class="cc-actions">
+            <a class="btn-install" data-scheme="egern:/modules/new?url={U}" data-file="egern/po1-firewall-whitelist.yaml">一键安装</a>
+            <button type="button" class="btn-copy-url" data-file="egern/po1-firewall-whitelist.yaml">复制链接</button>
+          </div>
+        </div>
+
+        <div class="client-card">
+          <div>
+            <div class="cc-head"><span class="cc-name">Quantumult X</span><span class="cc-meta">iOS · snippet</span></div>
+            <p class="cc-desc">复制片段加入本地 <code>[task_local]</code> 与 <code>[filter_local]</code>，用 BoxJs 写 <code>po1fw_tokens</code>。</p>
+          </div>
+          <div class="cc-actions">
+            <button type="button" class="btn-copy-url" style="flex:1" data-file="quantumultx/po1-firewall-whitelist.snippet">复制片段链接</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      开源项目 <a href="https://github.com/florianjsun/po1fw" target="_blank" rel="noopener">florianjsun/po1fw</a> · 致谢 <a href="https://github.com/w0ven/po0fw" target="_blank" rel="noopener">po0fw</a> · MIT License
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var RAW_BASE = "https://raw.githubusercontent.com/florianjsun/po1fw/main/";
+      var API_BASE = "https://www.guguyun.com/cany_tencentecs/firewall/whitelist?token=";
+      var PLACEHOLDER = "ctecsfw_你的token";
+
+      var input = document.getElementById("tokenInput");
+      var statusEl = document.getElementById("tokenStatus");
+      var clearBtn = document.getElementById("clearBtn");
+
+      function extractTokens(raw) {
+        if (!raw) return { valid: [], invalid: [] };
+        var chunks = String(raw)
+          .replace(/[，、;\r\n\t\s\|]+/g, ",")
+          .split(",")
+          .map(function (s) { return s.trim(); })
+          .filter(Boolean);
+
+        var valid = [];
+        var invalid = [];
+        for (var i = 0; i < chunks.length; i++) {
+          var c = chunks[i];
+          // 允许直接粘贴完整咕咕云加白 URL，自动提取 token= 与可选 slot=
+          var mUrl = c.match(/[?&]token=(ctecsfw_[A-Za-z0-9_-]+)/);
+          if (mUrl) {
+            var tok = mUrl[1];
+            var mSlot = c.match(/[?&]slot=(\d+)/);
+            valid.push(mSlot ? tok + "@" + mSlot[1] : tok);
+            continue;
+          }
+          if (/^ctecsfw_[A-Za-z0-9_-]+(@\d+)?$/.test(c)) {
+            valid.push(c);
+          } else {
+            invalid.push(c);
+          }
+        }
+        return { valid: valid, invalid: invalid };
+      }
+
+      function render() {
+        var raw = input.value.trim();
+        var parsed = extractTokens(raw);
+        var tokenArg = parsed.valid.length ? parsed.valid.join(",") : PLACEHOLDER;
+
+        if (!raw) {
+          statusEl.className = "status-pill";
+          statusEl.textContent = "当前展示示例占位符（填入真实 Token 或完整链接后自动替换）";
+        } else if (parsed.invalid.length === 0 && parsed.valid.length > 0) {
+          statusEl.className = "status-pill ok";
+          statusEl.textContent = "已识别 " + parsed.valid.length + " 个有效 Token：" + parsed.valid.join(", ");
+        } else {
+          statusEl.className = "status-pill err";
+          statusEl.textContent = "检测到无效项：" + parsed.invalid.join(", ") + "（须以 ctecsfw_ 开头或为完整加白链接）";
+        }
+
+        document.getElementById("cmd-openwrt").textContent =
+          "curl -fsSL " + RAW_BASE + "openwrt/install-openwrt.sh -o /tmp/i.sh\n" +
+          'PO1FW_TOKENS="' + tokenArg + '" sh /tmp/i.sh';
+
+        document.getElementById("cmd-linux").textContent =
+          "curl -fsSL " + RAW_BASE + 'install-linux.sh | PO1FW_TOKENS="' + tokenArg + '" sh';
+
+        document.getElementById("cmd-windows").textContent =
+          "irm " + RAW_BASE + "windows/install-windows.ps1 -OutFile i.ps1\n" +
+          'powershell -ExecutionPolicy Bypass -File i.ps1 -Tokens "' + tokenArg + '"';
+
+        var urlEntries = parsed.valid.length ? parsed.valid : [PLACEHOLDER];
+        document.getElementById("cmd-urls").textContent = urlEntries
+          .map(function (entry) {
+            var parts = entry.split("@");
+            var u = API_BASE + parts[0];
+            if (parts.length === 2 && parts[1] !== "") u += "&slot=" + parts[1];
+            return u;
+          })
+          .join("\n");
+      }
+
+      // 初始化客户端一键安装链接
+      document.querySelectorAll(".btn-install").forEach(function (el) {
+        var fileUrl = RAW_BASE + el.getAttribute("data-file");
+        var scheme = el.getAttribute("data-scheme");
+        el.setAttribute("href", scheme.replace("{U}", encodeURIComponent(fileUrl)));
+      });
+
+      function copyText(text, btn) {
+        var orig = btn.textContent;
+        function done() {
+          btn.textContent = "已复制 ✓";
+          setTimeout(function () { btn.textContent = orig; }, 1600);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () {
+            fallbackCopy(text); done();
+          });
+        } else {
+          fallbackCopy(text); done();
+        }
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      document.querySelectorAll(".btn-copy").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var target = document.getElementById(btn.getAttribute("data-target"));
+          if (target) copyText(target.textContent, btn);
+        });
+      });
+
+      document.querySelectorAll(".btn-copy-url").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          copyText(RAW_BASE + btn.getAttribute("data-file"), btn);
+        });
+      });
+
+      document.querySelectorAll(".tab-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
+          document.querySelectorAll(".tab-pane").forEach(function (p) { p.classList.remove("active"); });
+          btn.classList.add("active");
+          document.getElementById("tab-" + btn.getAttribute("data-tab")).classList.add("active");
+        });
+      });
+
+      input.addEventListener("input", render);
+      clearBtn.addEventListener("click", function () { input.value = ""; render(); });
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+name: 咕咕云 po1 防火墙自动加白
+desc: |-
+  通过 GET 请求调用咕咕云白名单 API 将本机当前出口 IPv4 加入白名单。
+  支持多 token（英文逗号分割），每 10 分钟 cron 自动触发，附带手动刷新磁贴。
+  安装后请编辑下方两处 argument，将 tokens= 后填上你的 ctecsfw_ token。
+category: po1
+
+rules:
+  - DOMAIN,www.guguyun.com,DIRECT
+
+http:
+  mitm: []
+
+script-providers:
+  po1-fw:
+    url: https://raw.githubusercontent.com/florianjsun/po1fw/main/scripts/po1-firewall-whitelist.js
+    interval: 86400
+
+cron:
+  script:
+    - name: po1-fw
+      cron: '*/10 * * * *'
+      timeout: 60
+      argument: tokens=
+
+tiles:
+  - name: po1-fw
+    interval: 300
+    title: 咕咕云 po1 白名单
+    content: 点击刷新
+    argument: tokens=

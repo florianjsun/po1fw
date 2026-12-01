@@ -1,0 +1,14 @@
+#!name=咕咕云 po1 防火墙自动加白
+#!desc=通过 GET 请求调用咕咕云白名单 API 将本机当前出口 IPv4 加入白名单。支持多 token（英文逗号分割），network-changed 切网即时触发与每 10 分钟 cron 自动兜底。
+#!author=florianjsun
+#!homepage=https://florianjsun.github.io/po1fw/
+
+[Argument]
+tokens = input,"",tag=API tokens,desc=咕咕云防火墙 API token（ctecsfw_ 开头）；多台机器用英文逗号分割
+
+[Rule]
+DOMAIN,www.guguyun.com,DIRECT
+
+[Script]
+cron "*/10 * * * *" script-path=https://raw.githubusercontent.com/florianjsun/po1fw/main/scripts/po1-firewall-whitelist.js, timeout=60, tag=po1-fw-cron, argument=[{tokens}]
+network-changed script-path=https://raw.githubusercontent.com/florianjsun/po1fw/main/scripts/po1-firewall-whitelist.js, timeout=60, tag=po1-fw-event, argument=[{tokens}]

@@ -1,0 +1,16 @@
+; 咕咕云 po1 防火墙自动加白 · Quantumult X 片段
+;
+; QX 不支持脚本参数，token 需先写入持久化存储（二选一）：
+; 1) 在 QX 首页长按风车 → 数据中心/BoxJs，为 key `po1fw_tokens`
+;    写入 ctecsfw_ token（多个用英文逗号 , 或竖线 | 分割均可）；
+; 2) 或将脚本下载至本地，编辑开头的 INLINE_TOKENS 常量后引用本地路径。
+;
+; 安装方式：
+; - 把下方 [task_local] 行添加到本地配置的 [task_local] 段；
+; - 把下方 [filter_local] 行添加到本地配置的 [filter_local] 段（确保直连）。
+
+[task_local]
+*/10 * * * * https://raw.githubusercontent.com/florianjsun/po1fw/main/scripts/po1-firewall-whitelist.js, tag=咕咕云 po1 防火墙加白, img-url=checkmark.shield.system, enabled=true
+
+[filter_local]
+host, www.guguyun.com, direct
